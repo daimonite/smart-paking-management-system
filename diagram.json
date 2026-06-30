@@ -1,0 +1,173 @@
+{
+  "version": 1,
+  "author": "Kelvin Daimon Masaulwa — Ardhi University CN 286",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "id": "esp",
+      "type": "board-esp32-devkit-v1",
+      "top": 160,
+      "left": 240,
+      "attrs": {}
+    },
+    {
+      "id": "sensor1",
+      "type": "wokwi-hc-sr04",
+      "top": -60,
+      "left": 0,
+      "attrs": { "label": "Space A sensor" }
+    },
+    {
+      "id": "sensor2",
+      "type": "wokwi-hc-sr04",
+      "top": -60,
+      "left": 560,
+      "attrs": { "label": "Space B sensor" }
+    },
+    {
+      "id": "lcd",
+      "type": "wokwi-lcd1602",
+      "top": -60,
+      "left": 210,
+      "attrs": { "address": "0x27", "pins": "i2c" }
+    },
+    {
+      "id": "servo",
+      "type": "wokwi-servo",
+      "top": 460,
+      "left": 240,
+      "attrs": { "label": "Entrance gate" }
+    },
+    {
+      "id": "greenLed1",
+      "type": "wokwi-led",
+      "top": 80,
+      "left": 80,
+      "attrs": { "color": "green", "label": "Space A avail." }
+    },
+    {
+      "id": "redLed1",
+      "type": "wokwi-led",
+      "top": 130,
+      "left": 80,
+      "attrs": { "color": "red", "label": "Space A occupied" }
+    },
+    {
+      "id": "greenLed2",
+      "type": "wokwi-led",
+      "top": 80,
+      "left": 680,
+      "attrs": { "color": "green", "label": "Space B avail." }
+    },
+    {
+      "id": "redLed2",
+      "type": "wokwi-led",
+      "top": 130,
+      "left": 680,
+      "attrs": { "color": "red", "label": "Space B occupied" }
+    },
+    {
+      "id": "r1",
+      "type": "wokwi-resistor",
+      "top": 100,
+      "left": 130,
+      "attrs": { "value": "220" }
+    },
+    {
+      "id": "r2",
+      "type": "wokwi-resistor",
+      "top": 150,
+      "left": 130,
+      "attrs": { "value": "220" }
+    },
+    {
+      "id": "r3",
+      "type": "wokwi-resistor",
+      "top": 100,
+      "left": 640,
+      "attrs": { "value": "220" }
+    },
+    {
+      "id": "r4",
+      "type": "wokwi-resistor",
+      "top": 150,
+      "left": 640,
+      "attrs": { "value": "220" }
+    },
+    {
+      "id": "vdiv1a",
+      "type": "wokwi-resistor",
+      "top": 20,
+      "left": 140,
+      "attrs": { "value": "1000", "label": "VDiv 1kΩ" }
+    },
+    {
+      "id": "vdiv1b",
+      "type": "wokwi-resistor",
+      "top": 20,
+      "left": 175,
+      "attrs": { "value": "2000", "label": "VDiv 2kΩ" }
+    },
+    {
+      "id": "vdiv2a",
+      "type": "wokwi-resistor",
+      "top": 20,
+      "left": 590,
+      "attrs": { "value": "1000", "label": "VDiv 1kΩ" }
+    },
+    {
+      "id": "vdiv2b",
+      "type": "wokwi-resistor",
+      "top": 20,
+      "left": 625,
+      "attrs": { "value": "2000", "label": "VDiv 2kΩ" }
+    }
+  ],
+  "connections": [
+    ["esp:GND.1",    "sensor1:GND",  "black",  []],
+    ["esp:D5",       "sensor1:TRIG", "orange", []],
+    ["sensor1:ECHO", "vdiv1a:1",     "yellow", []],
+    ["vdiv1a:2",     "vdiv1b:1",     "yellow", []],
+    ["vdiv1b:2",     "esp:GND.1",    "black",  []],
+    ["vdiv1a:2",     "esp:D18",      "yellow", []],
+
+    ["esp:VIN",      "sensor1:VCC",  "red",    []],
+
+    ["esp:GND.2",    "sensor2:GND",  "black",  []],
+    ["esp:D19",      "sensor2:TRIG", "orange", []],
+    ["sensor2:ECHO", "vdiv2a:1",     "yellow", []],
+    ["vdiv2a:2",     "vdiv2b:1",     "yellow", []],
+    ["vdiv2b:2",     "esp:GND.2",    "black",  []],
+    ["vdiv2a:2",     "esp:D23",      "yellow", []],
+
+    ["esp:VIN",      "sensor2:VCC",  "red",    []],
+
+    ["esp:D21",      "lcd:SDA",      "blue",   []],
+    ["esp:D22",      "lcd:SCL",      "green",  []],
+    ["esp:3V3",      "lcd:VCC",      "red",    []],
+    ["esp:GND.1",    "lcd:GND",      "black",  []],
+
+    ["esp:D13",      "servo:PWM",    "purple", []],
+    ["esp:GND.1",    "servo:GND",    "black",  []],
+    ["esp:VIN",      "servo:V+",     "red",    []],
+
+    ["esp:D25",      "r1:1",         "green",  []],
+    ["r1:2",         "greenLed1:A",  "green",  []],
+    ["greenLed1:C",  "esp:GND.1",    "black",  []],
+
+    ["esp:D26",      "r2:1",         "red",    []],
+    ["r2:2",         "redLed1:A",    "red",    []],
+    ["redLed1:C",    "esp:GND.1",    "black",  []],
+
+    ["esp:D27",      "r3:1",         "green",  []],
+    ["r3:2",         "greenLed2:A",  "green",  []],
+    ["greenLed2:C",  "esp:GND.2",    "black",  []],
+
+    ["esp:D14",      "r4:1",         "red",    []],
+    ["r4:2",         "redLed2:A",    "red",    []],
+    ["redLed2:C",    "esp:GND.2",    "black",  []],
+
+    ["esp:GND.1",    "vdiv1b:2",     "black",  []],
+    ["esp:GND.2",    "vdiv2b:2",     "black",  []]
+  ]
+}

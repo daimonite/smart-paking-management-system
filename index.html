@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Smart Parking Dashboard</title>
+  <style>
+    /* ── Reset & Base ─────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:          #0f1117;
+      --surface:     #1a1d27;
+      --surface2:    #22263a;
+      --border:      #2e3348;
+      --green:       #00e676;
+      --green-dim:   #004d26;
+      --red:         #ff1744;
+      --red-dim:     #4d0011;
+      --text:        #e8eaf6;
+      --text-muted:  #7986cb;
+      --accent:      #3d5afe;
+      --font:        'Segoe UI', system-ui, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      min-height: 100vh;
+    }
+
+    /* ── Header ───────────────────────────────────────────── */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 1rem 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .header-left h1 {
+      font-size: 1.3rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--text);
+    }
+
+    .header-left p {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .ws-badge {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .ws-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #555;
+      transition: background 0.3s;
+    }
+
+    .ws-dot.connected   { background: var(--green); box-shadow: 0 0 6px var(--green); }
+    .ws-dot.disconnected { background: var(--red); }
+
+    /* ── Summary Bar ──────────────────────────────────────── */
+    .summary {
+      display: flex;
+      gap: 1rem;
+      padding: 1.2rem 2rem;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .stat-card {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.8rem 1.4rem;
+      min-width: 130px;
+    }
+
+    .stat-card .value {
+      font-size: 2rem;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .stat-card .label {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-top: 4px;
+    }
+
+    .stat-card.available .value { color: var(--green); }
+    .stat-card.occupied  .value { color: var(--red); }
+    .stat-card.total     .value { color: var(--accent); }
+
+    /* ── Main Grid ────────────────────────────────────────── */
+    main {
+      padding: 2rem;
+    }
+
+    .section-title {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+      margin-bottom: 1rem;
+    }
+
+    .parking-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+
+    /* ── Parking Space Card ───────────────────────────────── */
+    .space-card {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 1.4rem;
+      text-align: center;
+      transition: border-color 0.3s, box-shadow 0.3s, transform 0.2s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .space-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: var(--border);
+      transition: background 0.3s;
+    }
+
+    .space-card.available {
+      border-color: var(--green-dim);
+      box-shadow: 0 0 20px rgba(0, 230, 118, 0.08);
+    }
+
+    .space-card.available::before { background: var(--green); }
+
+    .space-card.occupied {
+      border-color: var(--red-dim);
+      box-shadow: 0 0 20px rgba(255, 23, 68, 0.08);
+    }
+
+    .space-card.occupied::before { background: var(--red); }
+
+    .space-card .space-icon {
+      font-size: 2.8rem;
+      margin-bottom: 0.5rem;
+      display: block;
+    }
+
+    .space-card .space-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--text-muted);
+    }
+
+    .space-card .space-number {
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin: 0.1rem 0 0.5rem;
+    }
+
+    .space-card .status-badge {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 3px 10px;
+      border-radius: 20px;
+    }
+
+    .space-card.available .status-badge {
+      background: var(--green-dim);
+      color: var(--green);
+    }
+
+    .space-card.occupied .status-badge {
+      background: var(--red-dim);
+      color: var(--red);
+    }
+
+    .space-card .updated {
+      font-size: 0.65rem;
+      color: var(--text-muted);
+      margin-top: 0.5rem;
+    }
+
+    /* ── Event Log ────────────────────────────────────────── */
+    .event-log {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+
+    .event-log-header {
+      padding: 0.8rem 1rem;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+    }
+
+    .event-item {
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      padding: 0.6rem 1rem;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.82rem;
+      animation: fadeIn 0.4s ease;
+    }
+
+    .event-item:last-child { border-bottom: none; }
+
+    .event-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .event-dot.occupied   { background: var(--red); }
+    .event-dot.available  { background: var(--green); }
+
+    .event-time { color: var(--text-muted); font-size: 0.72rem; margin-left: auto; white-space: nowrap; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── Responsive ───────────────────────────────────────── */
+    @media (max-width: 600px) {
+      header, .summary { padding: 1rem; }
+      main { padding: 1rem; }
+      .summary { flex-wrap: wrap; }
+      .stat-card { min-width: 90px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ── Header ─────────────────────────────────────────── -->
+  <header>
+    <div class="header-left">
+      <h1>🅿 Smart Parking Dashboard</h1>
+      <p>Real-time parking occupancy monitoring</p>
+    </div>
+    <div class="ws-badge">
+      <div class="ws-dot disconnected" id="wsDot"></div>
+      <span id="wsLabel">Connecting...</span>
+    </div>
+  </header>
+
+  <!-- ── Summary Stats ──────────────────────────────────── -->
+  <div class="summary">
+    <div class="stat-card available">
+      <div class="value" id="statAvailable">–</div>
+      <div class="label">Available</div>
+    </div>
+    <div class="stat-card occupied">
+      <div class="value" id="statOccupied">–</div>
+      <div class="label">Occupied</div>
+    </div>
+    <div class="stat-card total">
+      <div class="value" id="statTotal">–</div>
+      <div class="label">Total Spaces</div>
+    </div>
+  </div>
+
+  <!-- ── Parking Grid ────────────────────────────────────── -->
+  <main>
+    <div class="section-title">Parking Spaces</div>
+    <div class="parking-grid" id="parkingGrid">
+      <!-- Cards injected by JavaScript -->
+    </div>
+
+    <div class="section-title">Recent Activity</div>
+    <div class="event-log" id="eventLog">
+      <div class="event-log-header">Live Events</div>
+      <!-- Events injected by JavaScript -->
+    </div>
+  </main>
+
+  <script>
+    // ══════════════════════════════════════════════════════
+    // DASHBOARD JAVASCRIPT
+    // ══════════════════════════════════════════════════════
+    //
+    // HOW IT WORKS:
+    //   1. On page load → fetch current parking status via REST GET
+    //   2. Open WebSocket connection to server
+    //   3. Server pushes updates via WebSocket whenever ESP32 reports a change
+    //   4. We update the DOM immediately — no page refresh needed
+    //
+    // WEBSOCKET EXPLAINED:
+    //   Unlike HTTP (you ask, server replies), WebSocket is a persistent
+    //   two-way channel. Once opened, the SERVER can push messages to US
+    //   at any time. Perfect for real-time dashboards.
+    // ══════════════════════════════════════════════════════
+
+    const SERVER_HOST = window.location.host;  // e.g. "localhost:3000"
+    const API_BASE    = `http://${SERVER_HOST}/api/parking`;
+    const WS_URL      = `ws://${SERVER_HOST}`;
+
+    let ws = null;
+    let reconnectTimer = null;
+
+    // ── Load Initial State ─────────────────────────────────
+    // Called once when the page loads
+    async function loadInitialStatus() {
+      try {
+        const res  = await fetch(`${API_BASE}/status`);
+        const data = await res.json();
+        renderSpaces(data.spaces);
+        updateSummary(data.available, data.total);
+      } catch (err) {
+        console.error('Failed to fetch initial status:', err);
+      }
+    }
+
+    // ── Render Space Cards ─────────────────────────────────
+    function renderSpaces(spaces) {
+      const grid = document.getElementById('parkingGrid');
+      grid.innerHTML = '';
+
+      spaces.forEach(space => {
+        const card = document.createElement('div');
+        card.className  = `space-card ${space.occupied ? 'occupied' : 'available'}`;
+        card.id         = `space-${space.id}`;
+
+        const time = space.updated_at
+          ? new Date(space.updated_at).toLocaleTimeString()
+          : '—';
+
+        card.innerHTML = `
+          <span class="space-icon">${space.occupied ? '🚗' : '⬜'}</span>
+          <div class="space-label">Space</div>
+          <div class="space-number">${String(space.id).padStart(2, '0')}</div>
+          <span class="status-badge">${space.occupied ? 'Occupied' : 'Available'}</span>
+          <div class="updated">Updated ${time}</div>
+        `;
+
+        grid.appendChild(card);
+      });
+    }
+
+    // ── Update a Single Space Card ─────────────────────────
+    // Called when WebSocket reports a change — avoids full re-render
+    function updateSpaceCard(space) {
+      const card = document.getElementById(`space-${space.id}`);
+      if (!card) return;
+
+      card.className = `space-card ${space.occupied ? 'occupied' : 'available'}`;
+
+      const time = space.updated_at
+        ? new Date(space.updated_at).toLocaleTimeString()
+        : new Date().toLocaleTimeString();
+
+      card.innerHTML = `
+        <span class="space-icon">${space.occupied ? '🚗' : '⬜'}</span>
+        <div class="space-label">Space</div>
+        <div class="space-number">${String(space.id).padStart(2, '0')}</div>
+        <span class="status-badge">${space.occupied ? 'Occupied' : 'Available'}</span>
+        <div class="updated">Updated ${time}</div>
+      `;
+    }
+
+    // ── Update Summary Numbers ─────────────────────────────
+    function updateSummary(available, total) {
+      document.getElementById('statAvailable').textContent = available;
+      document.getElementById('statOccupied').textContent  = total - available;
+      document.getElementById('statTotal').textContent     = total;
+    }
+
+    // ── Add Event to Log ───────────────────────────────────
+    function addEvent(spaceId, eventType) {
+      const log  = document.getElementById('eventLog');
+      const item = document.createElement('div');
+      item.className = 'event-item';
+
+      const time = new Date().toLocaleTimeString();
+      const label = eventType === 'occupied'
+        ? `Space ${spaceId} is now <strong>Occupied</strong>`
+        : `Space ${spaceId} is now <strong>Available</strong>`;
+
+      item.innerHTML = `
+        <div class="event-dot ${eventType}"></div>
+        <span>${label}</span>
+        <span class="event-time">${time}</span>
+      `;
+
+      // Insert at top, after the header
+      const header = log.querySelector('.event-log-header');
+      log.insertBefore(item, header.nextSibling);
+
+      // Keep log max 30 items
+      const items = log.querySelectorAll('.event-item');
+      if (items.length > 30) items[items.length - 1].remove();
+    }
+
+    // ── WebSocket Connection ───────────────────────────────
+    function connectWebSocket() {
+      ws = new WebSocket(WS_URL);
+
+      ws.onopen = () => {
+        console.log('WebSocket connected');
+        setWsStatus(true);
+        if (reconnectTimer) {
+          clearTimeout(reconnectTimer);
+          reconnectTimer = null;
+        }
+      };
+
+      // ── Handle Incoming Messages ───────────────────────
+      // This fires every time the server pushes an update
+      ws.onmessage = (event) => {
+        const data = JSON.parse(event.data);
+
+        if (data.type === 'STATUS_UPDATE') {
+          // Update summary counts
+          updateSummary(data.available, data.total);
+
+          // Update each space card and log changed spaces
+          data.spaces.forEach(space => {
+            const oldCard = document.getElementById(`space-${space.id}`);
+            const wasOccupied = oldCard?.classList.contains('occupied');
+            const isOccupied  = space.occupied;
+
+            updateSpaceCard(space);
+
+            // Only log if status actually changed
+            if (wasOccupied !== isOccupied) {
+              addEvent(space.id, isOccupied ? 'occupied' : 'available');
+            }
+          });
+        }
+      };
+
+      ws.onclose = () => {
+        console.log('WebSocket disconnected — retrying in 3s');
+        setWsStatus(false);
+        reconnectTimer = setTimeout(connectWebSocket, 3000);
+      };
+
+      ws.onerror = (err) => {
+        console.error('WebSocket error:', err);
+        ws.close();
+      };
+    }
+
+    // ── WebSocket Status Indicator ─────────────────────────
+    function setWsStatus(connected) {
+      const dot   = document.getElementById('wsDot');
+      const label = document.getElementById('wsLabel');
+
+      dot.className  = `ws-dot ${connected ? 'connected' : 'disconnected'}`;
+      label.textContent = connected ? 'Live' : 'Reconnecting...';
+    }
+
+    // ── Initialise ─────────────────────────────────────────
+    loadInitialStatus();
+    connectWebSocket();
+  </script>
+
+</body>
+</html>
